@@ -14,70 +14,43 @@ go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.25.0 gener
 
 The pages come from the schema descriptions in `internal/provider`, the examples under `examples/provider`, `examples/resources` and `examples/data-sources`, and the index template in `templates/index.md.tmpl`. Only registered resources and data sources get a page, so the firewall group resources stay out until they are registered.
 
-## First release
+## Where it is published
 
-These steps need an owner of the `serversidecom` GitHub organization. Do them in this order: the Terraform Registry will only add a provider that already has a release on GitHub.
+- Terraform Registry: [registry.terraform.io/providers/serversidecom/serverside](https://registry.terraform.io/providers/serversidecom/serverside/latest), first published with v0.1.0 on 2026-12-09.
+- OpenTofu Registry: [search.opentofu.org/provider/serversidecom/serverside](https://search.opentofu.org/provider/serversidecom/serverside), added through [opentofu/registry#7014](https://github.com/opentofu/registry/pull/7014).
 
-### 1. Create the signing key and add it to the repository
+Both pick up a new GitHub release on their own: the Terraform Registry through a webhook on this repository, OpenTofu on its next scan (allow up to 30 minutes).
 
-The Terraform Registry accepts RSA and DSA keys but not the ECC keys that current GnuPG makes by default, so ask for RSA explicitly. OpenTofu refuses a key that has expired, so either give it no expiry or renew it in time.
+## Signing key
 
-```sh
-brew install gnupg
-gpg --quick-generate-key "Serverside.com Terraform provider <address>" rsa4096 sign never
-gpg --list-secret-keys --keyid-format long
-```
+Releases are signed with the RSA 4096 key `962A01077BE5B433C85537EECD4DF152DB47D3B2` ("Serverside.com Terraform provider", no expiry). Its private key is the `GPG_PRIVATE_KEY` repository secret. It has no passphrase, so there is no `PASSPHRASE` secret; the workflow passes an empty one. The public key is registered with:
 
-Set a passphrase when GnuPG asks for one. Then store the private key and the passphrase as repository secrets, using the fingerprint the last command printed:
+- the Terraform Registry, on the `serversidecom` namespace under [Signing Keys](https://registry.terraform.io/settings/gpg-keys);
+- OpenTofu, for `serversidecom/serverside`, through [opentofu/registry#7013](https://github.com/opentofu/registry/pull/7013).
 
-```sh
-gpg --armor --export-secret-keys <fingerprint> | gh secret set GPG_PRIVATE_KEY --repo serversidecom/terraform-provider-serverside
-gh secret set PASSPHRASE --repo serversidecom/terraform-provider-serverside
-```
+A copy of the key was made in Jesse's local GnuPG keyring. Keep a backup of it outside that machine: a secret cannot be read back from GitHub.
 
-Keep a backup of the private key outside this machine. Every future release has to be signed by this key or by another key added to both registries.
-
-### 2. Add the public key to the Terraform Registry
+To replace the key, make a new RSA key (the Terraform Registry rejects the ECC keys GnuPG makes by default), add its public half to both registries first, then replace the secret:
 
 ```sh
+gpg --quick-generate-key "Serverside.com Terraform provider" rsa4096 sign never
 gpg --armor --export <fingerprint>
+gpg --armor --export-secret-keys <fingerprint> | gh secret set GPG_PRIVATE_KEY --repo serversidecom/terraform-provider-serverside
 ```
 
-Sign in to [registry.terraform.io](https://registry.terraform.io) with GitHub, open [Signing Keys](https://registry.terraform.io/settings/gpg-keys), choose the `serversidecom` namespace and paste the key. Adding a key to an organization namespace needs admin rights in that organization. If the organization restricts third-party OAuth apps, approve the Terraform Registry app in the organization's settings first.
+OpenTofu takes a new key only through its [Submit new Provider Signing Key](https://github.com/opentofu/registry/issues/new?template=provider_key.yml) issue form in the browser (issues opened with `gh` or the API are closed), and it checks that the submitter's membership of `serversidecom` is public.
 
-### 3. Push the first tag
+## Terraform Registry access
 
-The tagged version is frozen once a registry has it, so settle two things first. The repository has no `LICENSE` file yet: neither registry asks for one, but without it nobody else has the right to use the code. The repository's GitHub description still mentions firewall groups, which the provider does not register yet.
+The provider was published with the Registry's legacy GitHub sign-in ([registry.terraform.io/sign-in/legacy](https://registry.terraform.io/sign-in/legacy)). That sign-in authorizes the Terraform Registry GitHub app, which also has to be granted access to the `serversidecom` organization under [the app's settings](https://github.com/settings/connections/applications/2737ce6faf9d05912132) before the namespace shows up. HashiCorp marks this sign-in as deprecated in favour of HCP Terraform [public namespaces](https://developer.hashicorp.com/terraform/cloud-docs/users-teams-organizations/organizations/public-namespace), where the `serversidecom` GitHub organization is linked to an HCP Terraform organization. Moving there is needed only once the legacy sign-in stops working; publishing new versions does not need a sign-in at all.
 
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
+If a release does not show up on the Registry, delete the Registry's webhook on this repository and press Resync on the provider's settings page.
 
-### 4. Check the release before either registry sees it
-
-Wait for the Release workflow to finish, then open the release on GitHub. It should have 13 zips, `terraform-provider-serverside_0.1.0_SHA256SUMS`, `terraform-provider-serverside_0.1.0_SHA256SUMS.sig` and `terraform-provider-serverside_0.1.0_manifest.json`, and it should not be a draft. If anything is missing, fix it and release `v0.1.1` rather than adding the provider with a broken first version.
-
-### 5. Publish on the Terraform Registry
-
-On the Registry choose Publish, then Provider ([registry.terraform.io/publish/provider](https://registry.terraform.io/publish/provider)), and pick the `serversidecom` organization and the `terraform-provider-serverside` repository. The Registry adds a webhook to the repository, and every later release reaches it through that webhook. If a release does not show up, delete the Registry's webhook on the repository and press Resync on the provider's settings page on the Registry.
-
-The provider is then at [registry.terraform.io/providers/serversidecom/serverside/latest](https://registry.terraform.io/providers/serversidecom/serverside/latest).
-
-### 6. Submit the provider to the OpenTofu Registry
-
-OpenTofu takes submissions only through the GitHub issue forms in [opentofu/registry](https://github.com/opentofu/registry). Issues opened with `gh` or the API are closed, so use the browser. Its automation checks each issue and opens the pull request itself.
-
-1. Make your membership of `serversidecom` public ([GitHub's steps](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-your-membership-in-organizations/publicizing-or-hiding-organization-membership)). The key form checks it.
-2. Submit the public key with [Submit new Provider Signing Key](https://github.com/opentofu/registry/issues/new?template=provider_key.yml): namespace `serversidecom`, provider name `serverside` (or leave it empty to use the key for the whole organization), and the armored key from step 2.
-3. Submit the provider with [Submit new Provider](https://github.com/opentofu/registry/issues/new?template=provider.yml): repository `serversidecom/terraform-provider-serverside`.
-
-Once both pull requests are merged, new versions are picked up without further steps. OpenTofu's procedures say to allow up to 30 minutes before treating a missing version as a problem.
-
-## Later releases
+## Releasing a new version
 
 1. Regenerate the docs if anything changed (see above) and commit.
 2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
-3. Check the release assets as in step 4.
+3. When the Release workflow has finished, check the GitHub release: 13 zips, `terraform-provider-serverside_0.2.0_SHA256SUMS`, `..._SHA256SUMS.sig` and `..._manifest.json`, and not a draft.
+4. Check that the version appears on both registries.
 
 Use a hyphen for prereleases (`v0.2.0-rc.1`). The registries list them, but Terraform and OpenTofu only install one when a configuration asks for it explicitly.

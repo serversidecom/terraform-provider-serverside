@@ -1,0 +1,30 @@
+---
+page_title: "Provider: Serverside.com"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# Serverside.com Provider
+
+Manages SSH keys, virtual networks, network attachments and IP blocks on [Serverside.com](https://serverside.com) bare metal through the [Serverside.com API](https://serverside.com/docs/api-reference). Bare metal servers are read with the `serverside_baremetal_server` data source, not created.
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+## Authentication
+
+Create an API key in the [Serverside.com cloud console](https://cloud.serverside.com) (steps in [Authentication](https://serverside.com/docs/authentication)), then either set `SERVERSIDE_API_KEY` or pass `api_key` in the provider block. The provider sends the key as a Bearer token.
+
+A key carries the default Admin permissions of the organization as they were when the key was created. The API has no way to issue a narrower key yet.
+
+## Not covered
+
+- Ordering and deleting bare metal servers.
+- Firewall groups, until they are released.
+- IP address assignment, reservation and reverse DNS, and server segments (bonds).
+- Organization members, roles and API keys, billing, power, KVM and virtual media.
+
+The [README](https://github.com/serversidecom/terraform-provider-serverside#readme) explains each of these and the API behaviour to plan for.
+
+{{ .SchemaMarkdown | trimspace }}

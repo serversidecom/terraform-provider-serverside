@@ -89,3 +89,7 @@ provider_installation {
 ```
 
 The tests cover the API client against a fake server, the firewall rule reconciliation, and the framework's schema validation. There are no acceptance tests against the live API yet: they would create real networks and IP blocks on a billed organization.
+
+## Releasing
+
+Releases are built and signed by GitHub Actions from a `v*` tag and published on the Terraform Registry and the OpenTofu Registry. [RELEASING.md](RELEASING.md) has the steps, including regenerating the `docs/` pages that the registries show.

@@ -47,6 +47,8 @@ Sign in to [registry.terraform.io](https://registry.terraform.io) with GitHub, o
 
 ### 3. Push the first tag
 
+The tagged version is frozen once a registry has it, so settle two things first. The repository has no `LICENSE` file yet: neither registry asks for one, but without it nobody else has the right to use the code. The repository's GitHub description still mentions firewall groups, which the provider does not register yet.
+
 ```sh
 git tag v0.1.0
 git push origin v0.1.0

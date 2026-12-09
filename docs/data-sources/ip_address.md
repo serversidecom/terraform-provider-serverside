@@ -13,6 +13,11 @@ Looks up an IP address on a virtual network: the IP block holding it, its state,
 ## Example Usage
 
 ```terraform
+variable "server_id" {
+  description = "Id of an existing bare metal server, from the cloud console."
+  type        = string
+}
+
 data "serverside_baremetal_server" "web" {
   id = var.server_id
 }

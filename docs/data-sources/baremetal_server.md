@@ -13,6 +13,11 @@ Reads an existing bare metal server: its network segments (for serverside_virtua
 ## Example Usage
 
 ```terraform
+variable "server_id" {
+  description = "Id of an existing bare metal server, from the cloud console."
+  type        = string
+}
+
 data "serverside_baremetal_server" "web" {
   id = var.server_id
 }

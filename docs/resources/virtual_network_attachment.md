@@ -13,6 +13,11 @@ Attaches one network segment (port or bond) of a bare metal server to a virtual 
 ## Example Usage
 
 ```terraform
+variable "server_id" {
+  description = "Id of an existing bare metal server, from the cloud console."
+  type        = string
+}
+
 data "serverside_baremetal_server" "web" {
   id = var.server_id
 }
